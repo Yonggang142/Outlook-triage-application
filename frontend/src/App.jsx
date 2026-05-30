@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+
 import { Mail, RefreshCw, AlertTriangle, Layers } from 'lucide-react';
 
 export default function App() {
@@ -7,10 +8,32 @@ export default function App() {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
 
-  // New state variables holding the editable AI classification rules
-  const [highRule, setHighRule] = useState("Urgent deadlines, financial requests, critical stakeholders.");
-  const [mediumRule, setMediumRule] = useState("General team operations, project tracking updates, internal syncs.");
-  const [lowRule, setLowRule] = useState("Newsletters, automated system notifications, promotional spam.");
+  
+  const [highRule, setHighRule] = useState("");
+  const [mediumRule, setMediumRule] = useState("");
+  const [lowRule, setLowRule] = useState("");
+
+
+  useEffect(() => {
+    const loadSavedSettings = async () => {
+      try {
+        const response = await fetch('http://localhost:8000/api/settings');
+        if (response.ok) {
+          const settings = await response.json();
+          
+          // Populate your textareas with what's stored in Supabase
+          setHighRule(settings.high_rule);
+          setMediumRule(settings.medium_rule);
+          setLowRule(settings.low_rule);
+          setLimit(settings.limit_count);
+        }
+      } catch (err) {
+        console.error("Could not pull initial configuration from backend:", err);
+      }
+    };
+    
+    loadSavedSettings();
+  }, []); // Run once when the app mounts
 
   const fetchTriageReport = async () => {
     setLoading(true);

@@ -6,6 +6,7 @@ from groq import Groq
 from datetime import datetime
 import os
 from dotenv import load_dotenv
+from supabase import create_client, Client
 
 load_dotenv(dotenv_path="secrets.env")
 
@@ -30,6 +31,10 @@ app.add_middleware(
 
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY")
 client = Groq(api_key=GROQ_API_KEY)
+
+SUPABASE_URL = os.environ.get("SUPABASE_PROJECT_URL")
+SUPABASE_KEY = os.environ.get("SUPABASE_ANON_KEY")
+supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 OL_FOLDER_INBOX = 6  # 6 maps directly to inbox
 
@@ -73,9 +78,33 @@ def get_unread_emails(max_emails: int):
             
     return unread_list
 
+ ## Pull rules from Supabase
+@app.get("/api/settings")
+async def get_settings():
+    try:
+        response = supabase.table("triage_settings").select("*").eq("id", 1).execute()
+        if response.data:
+            return response.data[0]
+        raise HTTPException(status_code=404, detail="Settings row not found in Supabase")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Supabase Fetch Failed: {str(e)}")
+
+
 @app.post("/api/emails") 
 async def triage_emails(settings: TriageSettings):
-
+    
+    try:
+        supabase.table("triage_settings").upsert({
+            "id": 1,
+            "high_rule": settings.high_rule,
+            "medium_rule": settings.medium_rule,
+            "low_rule": settings.low_rule,
+            "limit_count": settings.limit
+        }).execute()
+    except Exception as db_err:
+        # Log the database failure in terminal but let the API run so your triage doesn't crash
+        print(f"Warning: Failed to save updated rules to Supabase: {str(db_err)}")
+    
 
     emails = get_unread_emails(max_emails=settings.limit)
     
