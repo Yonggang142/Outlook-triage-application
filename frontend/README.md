@@ -1,0 +1,3 @@
+A functional app for Outlook that sorts your unread emails by order of importance, with the three categories of priority: "HIGH", "MEDIUM" and "LOW". It also provides an interface where one may look at brief summaries of emails as well as incoming deadlines.
+
+In addition, one may manually adjust the criterion for categories of importance. This app solves the issue of emails being too verbose, with too many emails to read. Sometimes, one may forget that a particular event's application deadline is almost up, when faced with too many emails to read and too many things at hand. 
